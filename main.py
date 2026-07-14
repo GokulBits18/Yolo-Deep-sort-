@@ -1,19 +1,17 @@
 import cv2
+import time
 from ultralytics import YOLO
 from deep_sort_realtime.deepsort_tracker import DeepSort
-import time
 
 
-model = YOLO("yolo11n.pt")
+model = YOLO("yolo26n.pt")
 
 
 tracker = DeepSort(max_age=30)
 
-
 cap = cv2.VideoCapture(0)
 
-
-prev_time = 0
+prev_time = time.time()
 
 while True:
     ret, frame = cap.read()
@@ -21,16 +19,12 @@ while True:
     if not ret:
         break
 
-    
     results = model(frame, verbose=False)
 
     detections = []
 
-    
     for result in results:
-        boxes = result.boxes
-
-        for box in boxes:
+        for box in result.boxes:
 
             x1, y1, x2, y2 = box.xyxy[0].tolist()
 
@@ -42,25 +36,22 @@ while True:
 
                 detections.append(
                     (
-                        [x1, y1, x2 - x1, y2 - y1],  
+                        [x1, y1, x2 - x1, y2 - y1],
                         confidence,
                         class_id
                     )
                 )
 
-    
     tracks = tracker.update_tracks(detections, frame=frame)
 
-    
     for track in tracks:
 
         if not track.is_confirmed():
             continue
 
-        track_id = track.track_id
-
         l, t, r, b = track.to_ltrb()
 
+        track_id = track.track_id
         class_id = track.get_det_class()
 
         label = model.names[class_id]
@@ -83,11 +74,8 @@ while True:
             2
         )
 
-    
     current_time = time.time()
-
     fps = 1 / (current_time - prev_time)
-
     prev_time = current_time
 
     cv2.putText(
@@ -100,7 +88,7 @@ while True:
         2
     )
 
-    cv2.imshow("YOLO11 + Deep SORT", frame)
+    cv2.imshow("YOLO26 + Deep SORT", frame)
 
     if cv2.waitKey(1) & 0xFF == ord("q"):
         break
